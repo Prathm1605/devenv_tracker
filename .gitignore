@@ -1,0 +1,14 @@
+node_modules
+.env
+.env.*
+!.env.example
+dist
+build
+.vscode/*
+!.vscode/extensions.json
+.agent
+.agents
+.cursor
+.claude
+.code0
+*.local
