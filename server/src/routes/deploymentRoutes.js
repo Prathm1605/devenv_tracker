@@ -12,10 +12,8 @@ const router = Router();
 
 router.route('/').get(getDeployments).post(createDeployment);
 router
-  .route('/:id')
-  .all(validateObjectId('id'))
-  .get(getDeploymentById)
-  .put(updateDeployment)
-  .delete(deleteDeployment);
+  .route('/:id').get(validateObjectId('id'), getDeploymentById)
+  .put(validateObjectId('id'), updateDeployment)
+  .delete(validateObjectId('id'), deleteDeployment);
 
 export default router;

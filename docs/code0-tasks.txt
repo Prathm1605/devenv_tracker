@@ -1,0 +1,93 @@
+=== Task 1: CodeZero Code Graph / Functions (Request Tracing) ===
+Files Inspected:
+- Frontend: main.jsx, App.jsx, DashboardPage.jsx, ServiceDetailPage.jsx, client.js, DeploymentForm.jsx
+- Backend: server.js, db.js, errorHandler.js, serviceRoutes.js, deploymentRoutes.js, validateObjectId.js, serviceController.js, deploymentController.js, Service.js, Deployment.js
+
+What CodeZero Surfaced:
+- Visualized two cleanly separated dependency clusters: React/Vite frontend (blue) and Express/Mongoose backend (green), with no circular imports or tangled cross-layer coupling.
+- Confirmed validateObjectId.js connects to both serviceRoutes.js and deploymentRoutes.js.
+- Confirmed cross-model wiring: serviceController.js links to both Service.js and Deployment.js (cascade deletes), and deploymentController.js links to both Deployment.js and Service.js (updating environment status/version).
+
+What Was Independently Verified:
+- Verified the HTTP boundary between client/src/api/client.js and POST /api/deployments in deploymentRoutes.js.
+- Confirmed the route path, HTTP method, payload fields, and environment status mapping (success -> healthy, rolled_back -> degraded, failed -> down) match the actual source files.
+
+Outcome:
+- Confirmed the frontend-to-database architecture and request flow are cleanly wired with zero broken imports or schema/route mismatches.
+
+=== Task 2: CodeZero Bug Hunter (Edge-Case Audit) ===
+Files Audited:
+- server/src/middleware/validateObjectId.js
+- server/src/middleware/errorHandler.js
+- server/src/routes/serviceRoutes.js & deploymentRoutes.js
+- server/src/controllers/serviceController.js & deploymentController.js
+
+What CodeZero Surfaced:
+- Confirmed errorHandler.js correctly returns 400 (not 500) for malformed JSON (entity.parse.failed) and escapeRegex() properly escapes regex metacharacters like [test(.
+- Flagged Bug 1: validateObjectId('id') was attached via .all() on /:id routes in serviceRoutes.js and deploymentRoutes.js, causing unsupported POST requests with an invalid ID to return 400 instead of 404/405.
+- Flagged Bug 2: search.trim() was called directly on req.query.search without checking typeof search === 'string', risking a 500 TypeError if a non-string query param (e.g., ?search[]=test) is passed.
+
+Fixes Applied:
+- Scoped validateObjectId('id') specifically to GET, PUT, and DELETE handlers in both route files.
+- Added typeof search === 'string' guard before calling search.trim() in both controllers.
+
+What Was Independently Verified:
+- POST http://localhost:5000/api/services/not-an-id returned 404 (not 400).
+- GET http://localhost:5000/api/services?search[]=test returned 200 (not 500).
+- Re-ran npm run smoke in server/ to confirm no regressions.
+
+Outcome:
+- Both edge cases fixed and verified; malformed JSON, invalid ObjectId, and regex escaping paths confirmed solid.
+
+=== Task 3: CodeZero Test Writer (API Validation & Edge Cases) ===
+Files Reviewed:
+- server/scripts/smoke-test.mjs
+- server/src/routes/serviceRoutes.js & deploymentRoutes.js
+- server/src/controllers/serviceController.js & deploymentController.js
+
+What CodeZero Surfaced:
+- Attempted to overwrite server/scripts/smoke-test.mjs with an ESM import expecting a default export from ../src/server.js (causing a SyntaxError on startup).
+- Its text summary also misstated that validateObjectId applied only to GET and that GET/PUT/DELETE with an invalid ID return 404.
+
+What Was Independently Verified:
+- Checked git --no-pager diff server/src/routes/ and confirmed the actual route code still correctly applies validateObjectId('id') to GET, PUT, and DELETE (returning 400 on invalid ObjectIds, while unsupported POST /:id returns 404).
+- Ran `npm run smoke` and caught the SyntaxError immediately, then restored the original zero-dependency fetch-based smoke-test.mjs via `git checkout -- server/scripts/smoke-test.mjs`.
+
+Outcome:
+- Rejected the broken generated test file, kept the clean zero-dependency smoke test, and confirmed all route middleware edits were accurate.
+
+=== Task 4: CodeZero Security Reviewer (Config, CORS & Error Leakage) ===
+Files Reviewed:
+- .gitignore, server/.env.example, client/.env.example
+- server/src/server.js, server/src/config/db.js
+- server/src/middleware/errorHandler.js, server/src/middleware/validateObjectId.js
+- server/src/controllers/serviceController.js & deploymentController.js
+
+What CodeZero Surfaced:
+- Confirmed solid baseline: .env properly ignored, no hardcoded secrets, multi-origin CLIENT_URL parsing works with 403 rejection, stack traces suppressed when NODE_ENV=production, ?search= regex escaped, ObjectId params and ?serviceId= validated, and 1MB JSON body limit set.
+- Flagged Medium/Low hardening items: no helmet security headers, no rate limiting, no request timeout, !origin allowed in CORS (needed for curl/Postman), req.body passed directly to Mongoose create/update (mitigated by strict typed schemas), and verbose 400/404/409 messages plus DB host logging in prod.
+
+What Was Independently Verified:
+- Ran `git ls-files | Select-String "\.env"` to confirm only `.env.example` files are tracked in Git.
+- Verified stack traces are only included when `NODE_ENV !== 'production' && statusCode === 500` in errorHandler.js.
+- Confirmed `!origin` in CORS is intentional for local smoke testing and CLI tools (`smoke-test.mjs`, `curl.exe`).
+
+Outcome:
+- Confirmed zero secret leaks or injection flaws in the MVP; documented missing helmet headers, rate limiting, request timeout, and stricter prod error sanitization in README Known Limitations.
+
+=== Task 5: CodeZero PR Reviewer (Final Diff & Readiness Check) ===
+Files Reviewed:
+- git diff across server/src/routes/ and server/src/controllers/
+- server/src/server.js, server/src/middleware/errorHandler.js, validateObjectId.js, db.js
+- Repository root & documentation status
+
+What CodeZero Surfaced:
+- Verified both Bug Hunter fixes (method-specific validateObjectId on GET/PUT/DELETE and typeof search === 'string' guard) are clean with zero regressions.
+- Confirmed zero dead code, unused imports, or leftover debug logs in server/src or client/src.
+- Flagged the only blocking item: README.md was missing at the repository root.
+
+What Was Independently Verified:
+- Confirmed all 5 CodeZero task notes, screenshots, and npm run smoke / client npm run build checks are ready before creating README.md.
+
+Outcome:
+- Ready to merge once README.md (with all 9 required sections, CodeZero findings, and Known Limitations) is added and pushed.

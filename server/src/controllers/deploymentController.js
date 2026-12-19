@@ -15,7 +15,7 @@ export const getDeployments = async (req, res, next) => {
     const { search, env, status, serviceId } = req.query;
     const filter = {};
 
-    if (search && search.trim()) {
+    if (search && typeof search === 'string' && search.trim()) {
       const regex = new RegExp(escapeRegex(search.trim()), 'i');
       filter.$or = [
         { version: regex },

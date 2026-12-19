@@ -8,7 +8,7 @@ export const getServices = async (req, res, next) => {
     const { search, env, status } = req.query;
     const filter = {};
 
-    if (search && search.trim()) {
+    if (search && typeof search === 'string' && search.trim()) {
       const regex = new RegExp(escapeRegex(search.trim()), 'i');
       filter.$or = [
         { name: regex },

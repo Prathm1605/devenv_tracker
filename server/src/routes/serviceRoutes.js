@@ -12,10 +12,8 @@ const router = Router();
 
 router.route('/').get(getServices).post(createService);
 router
-  .route('/:id')
-  .all(validateObjectId('id'))
-  .get(getServiceById)
-  .put(updateService)
-  .delete(deleteService);
+  .route('/:id').get(validateObjectId('id'), getServiceById)
+  .put(validateObjectId('id'), updateService)
+  .delete(validateObjectId('id'), deleteService);
 
 export default router;
