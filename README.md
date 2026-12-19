@@ -215,12 +215,10 @@ npm run build
 
 Application screenshots and CodeZero task outputs are stored in the `docs/` folder:
 
-- **Dashboard View:** `docs/dashboard.png`
-- **Service Detail & Deployment Log:** `docs/service-detail.png`
-- **CodeZero Code Graph:** `docs/code0-graph.png`
+- **Dashboard View:** [`docs/dashboard.png`](docs/dashboard.png)
+- **Service Detail & Deployment Log:** [`docs/service-detail.png`](docs/service-detail.png)
+- **CodeZero Code Graph:** [`docs/code0-graph.png`](docs/code0-graph.png)
 - **Full Structured CodeZero Task Log:** [`docs/code0-tasks.txt`](docs/code0-tasks.txt)
-
-*(Update or rename the image paths above to match the exact filenames in your `docs/` directory.)*
 
 ---
 
